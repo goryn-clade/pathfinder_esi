@@ -37,5 +37,9 @@
     "rector/rector": "^2.7",
     "phpstan/phpstan": "^2.3",
     "phpstan/phpstan-deprecation-rules": "^2.0"
+  },
+  "scripts": {
+    "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M",
+    "phpstan-baseline": "vendor/bin/phpstan analyse --generate-baseline --memory-limit=512M"
   }
 }

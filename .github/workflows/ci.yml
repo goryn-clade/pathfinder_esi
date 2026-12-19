@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its run still in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # One job, so branch protection needs only one required check: "ci".
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Same PHP minor as ARG PHP_VERSION in pathfinder-containers'
+      # pathfinder.Dockerfile.
+      # Third-party action: pinned to the commit of tag 2.40.0.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: json
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate
+
+      # This library has no composer.lock ("lock": false), so every run
+      # resolves the newest versions that composer.json allows.
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # Checks every tracked PHP file (app/, stubs/),
+      # and lists each parse error, not just the first.
+      - name: Check PHP syntax
+        run: |
+          files="$RUNNER_TEMP/php-files"
+          git ls-files -z '*.php' > "$files"
+          echo "Checking $(tr -cd '\0' < "$files" | wc -c) files"
+          status=0
+          while IFS= read -r -d '' file; do
+            php -d display_errors=stderr -l "$file" > /dev/null || status=1
+          done < "$files"
+          exit "$status"
+
+      # Runs against phpstan-baseline.neon: only errors not in the baseline fail.
+      # In CI, a baseline entry that no longer matches (the PR fixed or removed
+      # that code) is not an error either. Locally, phpstan.neon still reports it.
+      - name: Run PHPStan
+        run: |
+          config="$RUNNER_TEMP/phpstan-ci.neon"
+          printf 'includes:\n    - %s/phpstan.neon\nparameters:\n    reportUnmatchedIgnoredErrors: false\n' "$PWD" > "$config"
+          composer phpstan -- --no-progress --configuration="$config"
+
+      - name: Audit PHP dependencies
+        run: composer audit

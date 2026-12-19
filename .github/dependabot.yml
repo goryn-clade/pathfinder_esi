@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # This library has no composer.lock, so Dependabot reads composer.json only.
+  # Indirect dependencies are not listed there: every install resolves them
+  # anew. A pull request appears only when a release falls outside a range in
+  # composer.json (in practice a new major), and it widens that range. The old
+  # major stays allowed, so check which version CI installed before merging.
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    # PHPStan, its rules and Rector depend on each other's majors, so the
+    # development tools share one PR. A runtime dependency gets its own PR.
+    groups:
+      dev-tools:
+        dependency-type: "development"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ["*"]

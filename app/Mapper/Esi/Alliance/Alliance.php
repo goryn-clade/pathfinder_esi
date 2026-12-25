@@ -20,6 +20,7 @@ class Alliance extends AbstractIterator {
         'name'              => 'name',
         'ticker'            => 'ticker',
         'date_founded'      => 'dateFounded',
-        'faction_id'        => 'factionId'
+        'faction_id'        => 'factionId',
+        'executor_corporation_id' => 'executorCorporationId'
     ];
 }

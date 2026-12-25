@@ -15,12 +15,6 @@
     "optimize-autoloader": true,
     "lock": false
   },
-  "repositories": [
-    {
-      "type": "vcs",
-      "url": "https://github.com/goryn-clade/pathfinder_esi"
-    }
-  ],
   "autoload": {
     "psr-4": {
       "Exodus4D\\ESI\\": "app/"
